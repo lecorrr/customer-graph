@@ -1,0 +1,63 @@
+# Asks the assistant the questions of evals/ with a real model. Started by hand, because it costs money.
+name: Evaluate
+
+on:
+  workflow_dispatch:
+    inputs:
+      half:
+        description: Which questions
+        type: choice
+        options: [development, held-out, all]
+        default: development
+      model:
+        description: Which model answers (empty for the one in the settings)
+        type: string
+      usd:
+        description: Stop when this much is spent (USD)
+        type: string
+        default: "10"
+
+permissions:
+  contents: read
+
+# Named, because the unnamed default does not notice a failure in front of a pipe.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # Holds the key, and names the people who may spend it.
+    environment: evaluation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: make install
+      - name: Publish the graph of the invented company
+        run: |
+          make demo
+          cp .env.example .env
+          uv run customer-graph download-model
+      - name: Rehearse without a model
+        run: uv run python -m evals rehearse
+      - name: Ask
+        env:
+          CG_MODEL__PROVIDER: anthropic
+          CG_MODEL__API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HALF: ${{ inputs.half }}
+          MODEL: ${{ inputs.model }}
+          USD: ${{ inputs.usd }}
+        run: uv run python -m evals ask --half "$HALF" --model "$MODEL" --usd "$USD" | tee --append "$GITHUB_STEP_SUMMARY"
+      - name: Keep every answer
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: answers
+          path: evals/runs/

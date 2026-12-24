@@ -1,0 +1,50 @@
+# Puts the lakehouse, the notebooks, the semantic model and the report into a Fabric workspace.
+name: Deploy to Fabric
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: Where to
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fabric-${{ inputs.environment }}
+
+# Named, because the unnamed default does not notice a failure in front of a pipe.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - run: make fabric-wheel
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Publish the items
+        env:
+          WORKSPACE: ${{ vars.FABRIC_WORKSPACE_ID }}
+          CONNECTION: ${{ vars.FABRIC_CONNECTION_ID }}
+        run: |
+          uv run --locked --no-default-groups --group deploy python scripts/deploy_fabric.py "$WORKSPACE" \
+            ${CONNECTION:+--connection "$CONNECTION"} | tee --append "$GITHUB_STEP_SUMMARY"

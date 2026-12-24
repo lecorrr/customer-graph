@@ -1,0 +1,62 @@
+/// Observations that speak against a renewal, with points. Each has its own readers.
+table 'Risk signals'
+	lineageTag: b0a6d745-53a0-52bf-9751-afa3611f2013
+	sourceLineageTag: [gold].[risk_signals]
+
+	/// The sum of the signals that the reader may see. Two people can see different sums.
+	measure 'Risk points' = SUM('Risk signals'[Points])
+		formatString: 0
+		lineageTag: 89d2ae9e-9001-5501-aea8-6c4a52d68d50
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: 7aa47b83-1450-588d-af85-dc86cbcfd979
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Kind
+		dataType: string
+		lineageTag: cf3c695b-5db0-5c95-893f-f71082529350
+		sourceLineageTag: kind
+		summarizeBy: none
+		sourceColumn: kind
+
+	column Points
+		dataType: int64
+		formatString: 0
+		lineageTag: 36cb8ea7-393e-5008-b4af-c8afa5e193f2
+		sourceLineageTag: points
+		summarizeBy: none
+		sourceColumn: points
+
+	column Observation
+		dataType: string
+		lineageTag: a0f45571-079b-57e2-9723-6dd9a451fa22
+		sourceLineageTag: text
+		summarizeBy: none
+		sourceColumn: text
+
+	column Since
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: c5a0a8f7-5cc0-506c-a181-2aa74d78de31
+		sourceLineageTag: since
+		summarizeBy: none
+		sourceColumn: since
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: a3981ab0-498e-5629-a01b-767083075b6d
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition 'Risk signals' = entity
+		mode: directLake
+		source
+			entityName: risk_signals
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

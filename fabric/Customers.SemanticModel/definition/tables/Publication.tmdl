@@ -1,0 +1,25 @@
+/// When the data was put together.
+table Publication
+	lineageTag: 46737080-4967-5b5c-aaaf-06edfbc6c102
+	sourceLineageTag: [gold].[publications]
+
+	/// The day of the data. Everything counts from it and not from today.
+	measure 'As of' = CONVERT(INT(MAX(Publication[As of (time)])), DATETIME)
+		formatString: dd mmm yyyy
+		lineageTag: baae0ca1-0309-5e60-b567-061228e02a0a
+
+	column 'As of (time)'
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 8d91bdeb-f8fa-5003-a1b6-148dea979832
+		sourceLineageTag: as_of
+		summarizeBy: none
+		sourceColumn: as_of
+
+	partition Publication = entity
+		mode: directLake
+		source
+			entityName: publications
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

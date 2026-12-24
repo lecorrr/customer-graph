@@ -1,0 +1,110 @@
+/// The terms in force: the contract with all its amendments applied.
+table Contracts
+	lineageTag: b2f3518f-b555-54ea-9d3c-e6a5f6c839fc
+	sourceLineageTag: [gold].[contracts]
+
+	measure 'Contracts ending within 6 months' = COUNTROWS(FILTER(Contracts, Contracts[Ends on] >= [As of] && Contracts[Ends on] <= EDATE([As of], 6)))
+		formatString: 0
+		lineageTag: 24ed836d-814f-5c2e-ae7f-dd16b6bc974a
+
+	measure 'Of these, notice still possible' = COUNTROWS(FILTER(Contracts, Contracts[Last day to give notice] >= [As of] && Contracts[Ends on] <= EDATE([As of], 6)))
+		formatString: 0
+		lineageTag: a32c8232-7f5e-5cb7-a189-62a87d8ce6e8
+
+	/// Empty where several currencies meet: their sum would mean nothing.
+	measure 'Annual fees' = IF(HASONEVALUE(Contracts[Currency]), SUM(Contracts[Annual fee]))
+		formatString: #,0.00
+		lineageTag: 66f0cf39-d11a-5156-be4f-629b21dcc01d
+
+	column Contract
+		dataType: string
+		lineageTag: 8edcd7da-c7ca-5141-b820-87f1697b0caf
+		sourceLineageTag: contract_id
+		summarizeBy: none
+		sourceColumn: contract_id
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: deb739b4-3417-5ed9-9fe3-d3d047fd57f7
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Ends on'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: f13d7ebf-cb92-505d-a0fb-ab7a288f807b
+		sourceLineageTag: ends_on
+		summarizeBy: none
+		sourceColumn: ends_on
+
+	column 'Last day to give notice'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: a32ee55d-c9eb-5972-b8c6-c832a8750276
+		sourceLineageTag: last_notice_day
+		summarizeBy: none
+		sourceColumn: last_notice_day
+
+	column 'Notice days'
+		dataType: int64
+		formatString: 0
+		lineageTag: 20944f62-07b3-5083-b556-92bb19dce726
+		sourceLineageTag: notice_days
+		summarizeBy: none
+		sourceColumn: notice_days
+
+	column 'Uplift cap %'
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: d048242e-3e02-511a-ab2b-9b3a81304328
+		sourceLineageTag: uplift_cap_pct
+		summarizeBy: none
+		sourceColumn: uplift_cap_pct
+
+	column 'P1 response hours'
+		dataType: int64
+		formatString: 0
+		lineageTag: f7ecc88d-73dc-52bd-ba61-30174db34edc
+		sourceLineageTag: p1_response_hours
+		summarizeBy: none
+		sourceColumn: p1_response_hours
+
+	column 'Annual fee'
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 7c3fed8d-5a8f-5a4e-8597-a2b5414fe8ea
+		sourceLineageTag: annual_fee
+		summarizeBy: none
+		sourceColumn: annual_fee
+
+	column Currency
+		dataType: string
+		lineageTag: e0e67c1c-5771-5f90-a1fb-7caf5410baa1
+		sourceLineageTag: currency
+		summarizeBy: none
+		sourceColumn: currency
+
+	column Amendments
+		dataType: int64
+		formatString: 0
+		lineageTag: 88f00d74-294f-5858-b3de-7490136a7c1f
+		sourceLineageTag: amendments
+		summarizeBy: none
+		sourceColumn: amendments
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: bee5c326-4fa0-5c6d-b344-f6c9e96db2ea
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Contracts = entity
+		mode: directLake
+		source
+			entityName: contracts
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

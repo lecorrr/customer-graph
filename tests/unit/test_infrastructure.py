@@ -1,0 +1,58 @@
+"""What the templates and the code must agree on. Bicep checks the rest when it compiles them."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from customer_graph.settings import load_settings
+
+APPS = (Path(__file__).resolve().parents[2] / "infra/modules/apps.bicep").read_text()
+
+
+def given(start: str, end: str) -> dict[str, str]:
+    """The settings in this part of the template, each with a value of the kind it will have."""
+    part = APPS[APPS.index(start) :]
+    part = part[: part.index(end)]
+    found = dict(re.findall(r"\{ name: '(CG_\w+)', value: (.+?) \}\n", part))
+    found |= dict.fromkeys(re.findall(r"(?:setting|name): '(CG_\w+)', secret", part), "secret")
+    return {name: sample(expression) for name, expression in found.items()}
+
+
+def sample(expression: str) -> str:
+    if expression == "string(settings.questionsPerHour)":
+        return "60"
+    if expression.startswith("string("):
+        return '["one"]'
+    literal = re.fullmatch(r"'([^$]*)'", expression)
+    return literal[1] if literal else "https://somewhere.example"
+
+
+SHARED = given("var sharedSettings", "\n]")
+CONTAINERS = {
+    "api": SHARED | given("resource api ", "probes:"),
+    "refresh": SHARED | given("var sourceSecrets", "\n]") | given("resource refresh ", "output url"),
+}
+
+
+@pytest.mark.parametrize("container", CONTAINERS)
+def test_a_container_gets_settings_it_can_start_with(container, monkeypatch, tmp_path):
+    for name, value in CONTAINERS[container].items():
+        monkeypatch.setenv(name, value)
+    settings = load_settings(tmp_path / "none")
+    assert settings.model.provider == "foundry"
+    if container == "api":
+        assert settings.sign_in is not None
+        assert settings.falkordb_reader_password is not None
+        assert settings.falkordb_password is None, "the API must not be able to write"
+        assert settings.salesforce is None, "the API has no business with the source systems"
+    else:
+        assert settings.fabric is not None
+        assert (settings.finder, settings.ocr) == ("model", "azure")
+        assert None not in (settings.salesforce, settings.clari, settings.jira, settings.servicenow, settings.graph)
+
+
+def test_no_key_and_no_password_is_written_down():
+    assert not re.findall(r"listKeys|adminUserEnabled: true|disableLocalAuth: false", "".join(
+        file.read_text() for file in (Path(__file__).resolve().parents[2] / "infra").rglob("*.bicep")
+    ))  # fmt: skip

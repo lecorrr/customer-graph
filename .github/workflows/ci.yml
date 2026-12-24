@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Named, because the unnamed default does not notice a failure in front of a pipe.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - name: Install what reads scans
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends poppler-utils tesseract-ocr
+      - name: Use the Java of Fabric's runtime 2.0
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - run: make install
+      - run: make test-db
+      - run: make check
+
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - name: Build the images and publish the first graph
+        run: make demo
+      - name: Walk through it from outside
+        run: uv run --locked --no-dev python scripts/smoke.py http://localhost:8000 --company http://localhost:8900
+      - name: What the services wrote
+        if: failure()
+        run: docker compose logs --no-color
+      - run: make demo-down
+        if: always()
+
+  azure-and-fabric:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Of github.com/microsoft/json-schemas, which has no releases.
+      SCHEMAS: 9466033818aa238128c918ea1082d5421a2d92d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the Bicep CLI
+        run: |
+          az bicep install --version v0.50.24
+          echo "$HOME/.azure/bin" >> "$GITHUB_PATH"
+      - run: make check-infra
+      - name: Fetch Microsoft's schemas for reports and Fabric items
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/microsoft/json-schemas "$RUNNER_TEMP/schemas"
+          git -C "$RUNNER_TEMP/schemas" sparse-checkout set fabric
+          git -C "$RUNNER_TEMP/schemas" checkout --quiet "$SCHEMAS"
+      - run: make check-bi SCHEMAS="$RUNNER_TEMP/schemas"
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - name: Look for known holes in what runs in Azure and in Fabric
+        run: |
+          uv export --locked --all-packages --no-default-groups --no-emit-workspace --format requirements-txt \
+            --output-file "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.10.1 pip-audit --disable-pip --progress-spinner off \
+            --requirement "$RUNNER_TEMP/requirements.txt"
+      - name: Check the workflows themselves
+        run: |
+          curl --fail --silent --show-error --location --output actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum --check
+          tar --extract --file actionlint.tar.gz actionlint
+          ./actionlint

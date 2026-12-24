@@ -1,0 +1,42 @@
+/// What an opportunity is worth. Fewer people may see this than the opportunity itself.
+table Prices
+	lineageTag: f7874fd0-e585-5ac6-9a8e-1621a87687e3
+	sourceLineageTag: [gold].[prices]
+
+	column 'Opportunity id'
+		dataType: string
+		isHidden
+		lineageTag: 5eaeadb1-a66f-5908-820a-f167e3349a79
+		sourceLineageTag: opportunity_id
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+	column Amount
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 93a20648-e84f-59ac-ae66-b0e364b57cf4
+		sourceLineageTag: amount
+		summarizeBy: none
+		sourceColumn: amount
+
+	column Currency
+		dataType: string
+		lineageTag: 05d6993d-2c45-558b-946a-06d4a81ecf1a
+		sourceLineageTag: currency
+		summarizeBy: none
+		sourceColumn: currency
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: 9d83cd35-17f4-584e-a983-0bb757906a8d
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Prices = entity
+		mode: directLake
+		source
+			entityName: prices
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

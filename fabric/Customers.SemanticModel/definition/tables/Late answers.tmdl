@@ -1,0 +1,61 @@
+/// P1 cases that were answered later than the contract allows.
+table 'Late answers'
+	lineageTag: a9d51913-8fb3-555a-b5ea-3723264ce885
+	sourceLineageTag: [gold].[late_answers]
+
+	measure 'P1 cases answered late' = COUNTROWS('Late answers')
+		formatString: 0
+		lineageTag: 4e6282aa-e0aa-5181-927a-7eb713e84f10
+
+	column Case
+		dataType: string
+		lineageTag: 5aaaf8bd-3adf-575e-b828-84adda63b4b2
+		sourceLineageTag: number
+		summarizeBy: none
+		sourceColumn: number
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: 8515f04f-9e32-5a3a-9541-eced15b4b8e5
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Hours allowed'
+		dataType: int64
+		formatString: 0
+		lineageTag: 37b30113-7d60-5ea9-be39-49e89a1adbfa
+		sourceLineageTag: allowed_hours
+		summarizeBy: none
+		sourceColumn: allowed_hours
+
+	column 'Hours to first answer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 18a75997-a315-51ba-84cf-4a56ea7bd3da
+		sourceLineageTag: response_hours
+		summarizeBy: none
+		sourceColumn: response_hours
+
+	column 'Is waiting'
+		dataType: boolean
+		lineageTag: 6756d6b2-52bc-5eb3-8248-aa48e9da2e3d
+		sourceLineageTag: is_waiting
+		summarizeBy: none
+		sourceColumn: is_waiting
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: 9b163a6d-819f-51ef-b0f2-5063b1c3eddb
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition 'Late answers' = entity
+		mode: directLake
+		source
+			entityName: late_answers
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

@@ -1,0 +1,87 @@
+# The whole system on one machine, with the invented company Larkmoor in place of the real systems:
+# `make demo`, then http://localhost:8000. Nothing here talks to the outside, except to the
+# language model if a key is given in CG_MODEL__API_KEY.
+name: customer-graph
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: ["/tmp:mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+x-demo: &demo
+  <<: *hardened
+  image: customer-graph-demo
+  build: { context: ., target: demo }
+
+services:
+  graph:
+    <<: *hardened
+    build: docker/graph
+    image: customer-graph-db
+    environment:
+      GRAPH_PASSWORD: ${GRAPH_PASSWORD:-only-for-the-demo}
+      GRAPH_READER_PASSWORD: ${GRAPH_READER_PASSWORD:-only-for-reading}
+    volumes: ["graph:/var/lib/falkordb/data"]
+    # For the evaluation, which runs outside: `make measure`.
+    ports: ["127.0.0.1:16379:6379"]
+    mem_limit: 2g
+    healthcheck:
+      # Any answer will do, also the one that a password is needed.
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  company:
+    <<: *demo
+    entrypoint: [larkmoor]
+    # The browser and the API must know the sign-in page by the same address. Browsers lead
+    # everything under .localhost to this machine, and in the network it is the alias below.
+    command: [serve, --host, 0.0.0.0, --port, "8900", --address, "http://larkmoor.localhost:8900"]
+    ports: ["127.0.0.1:8900:8900"]
+    networks: { default: { aliases: [larkmoor.localhost] } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8900/healthz')"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  refresh:
+    <<: *demo
+    command: [refresh]
+    env_file: [docker/demo.env]
+    environment: { CG_FALKORDB_PASSWORD: "${GRAPH_PASSWORD:-only-for-the-demo}" }
+    # Spark unpacks its libraries into /tmp and runs them, and keeps scratch files in the other one.
+    tmpfs: ["/tmp:mode=1777,exec", "/home/app/work:uid=10001"]
+    working_dir: /home/app/work
+    volumes: ["data:/data"]
+    mem_limit: 6g
+    depends_on:
+      graph: { condition: service_healthy }
+      company: { condition: service_healthy }
+
+  api:
+    <<: *hardened
+    image: customer-graph
+    build: { context: ., target: app }
+    env_file: [docker/demo.env]
+    environment:
+      CG_FALKORDB_READER_PASSWORD: ${GRAPH_READER_PASSWORD:-only-for-reading}
+      CG_MODEL__PROVIDER: ${CG_MODEL__PROVIDER:-}
+      CG_MODEL__API_KEY: ${CG_MODEL__API_KEY:-}
+    ports: ["127.0.0.1:8000:8000"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      refresh: { condition: service_completed_successfully }
+      graph: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  graph:
+  data:

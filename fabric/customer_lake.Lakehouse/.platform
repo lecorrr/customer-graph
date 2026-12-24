@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "customer_lake",
+    "description": "Bronze, silver and gold tables of the customer graph, and the files that the connectors land."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1f1c6d19-c634-5738-9643-aed7868234c8"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Customers",
+    "description": "Renewals, promises and support per customer. Row filters show each person what they may see."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "96937e2e-1c5b-5747-886e-1ecb211b5848"
+  }
+}

@@ -1,0 +1,42 @@
+relationship 3ff2d8c9-3585-5a83-8f94-215570f4909d
+	fromColumn: Contracts.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship 5cbfd2b1-f60b-5a88-9d49-e0e9990860f9
+	fromColumn: Opportunities.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship d9dc17c5-ab98-52cd-b06e-42eb8222a7d1
+	fromColumn: Promises.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship 1fbda8cb-2e1a-580e-8806-1bae206b7677
+	fromColumn: Cases.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship c431d17f-1618-58d7-923d-a6049e94851f
+	fromColumn: 'Late answers'.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship 230b2e8c-9066-58b8-9d51-735b016072f4
+	fromColumn: 'Risk signals'.'Customer id'
+	toColumn: Customers.'Customer id'
+
+relationship 856238c2-a1b8-5cd6-8fc2-b07ea74e9149
+	fromColumn: Prices.'Opportunity id'
+	toColumn: Opportunities.'Opportunity id'
+
+relationship f5acab37-a065-5385-a5b7-494aa1c5e90e
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Contracts.'Ends on'
+	toColumn: Calendar.Day
+
+relationship a14761cb-3921-5024-8217-72024987653a
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Promises.Due
+	toColumn: Calendar.Day
+
+relationship 5e444e91-a9be-5528-a16b-5dc2fcf49e24
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Cases.'Opened on'
+	toColumn: Calendar.Day

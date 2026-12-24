@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Environment",
+    "displayName": "customer_lakehouse",
+    "description": "The wheel customer-lakehouse on Fabric Runtime 2.0."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8a01f964-ca69-5fd7-8e80-beda57d5e789"
+  }
+}

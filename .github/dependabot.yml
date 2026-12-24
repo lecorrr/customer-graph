@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    # A poisoned release is usually noticed within days.
+    cooldown: { default-days: 7 }
+    groups:
+      python: { patterns: ["*"] }
+    ignore:
+      # Spark and Delta move together with Fabric's runtime (docs/decisions/0002).
+      - dependency-name: pyspark
+        versions: [">=4.2"]
+      - dependency-name: delta-spark
+        versions: [">=4.3"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: docker
+    directories: [/, /docker/graph]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+
+  - package-ecosystem: nuget
+    directory: /tools/check-model
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

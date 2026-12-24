@@ -1,0 +1,13 @@
+/// Both ids are replaced when the model is deployed (parameter.yml).
+expression WorkspaceId = "00000000-0000-0000-0000-000000000001" meta [IsParameterQuery = true, IsParameterQueryRequired = true, Type = "Text"]
+	lineageTag: c62241a8-0a92-5bcf-9963-87206d6d2f60
+
+expression LakehouseId = "00000000-0000-0000-0000-000000000002" meta [IsParameterQuery = true, IsParameterQueryRequired = true, Type = "Text"]
+	lineageTag: 2ca495d3-7e8b-5289-a9f1-070dc2327cef
+
+expression 'DirectLake - customer_lake' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/" & WorkspaceId & "/" & LakehouseId, [HierarchicalNavigation = true])
+		in
+		    Source
+	lineageTag: bb892841-c82a-54ff-b286-86685516781a

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Customers",
+    "description": "Two pages for account managers and their leads: renewals, and promises with support."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "11d4223f-100b-54c0-9d8c-b7ff3b271965"
+  }
+}

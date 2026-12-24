@@ -1,0 +1,57 @@
+/// Customers of Larkmoor, one row each however many systems know them.
+table Customers
+	lineageTag: 7cab0df6-bc40-5d99-b22c-f473a777c9aa
+	sourceLineageTag: [gold].[customers]
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: b4144169-fbd7-5765-b4cf-6496c85c19b0
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Customer
+		dataType: string
+		lineageTag: e5fc79cd-b997-54b4-a5e8-1e491f0c0599
+		sourceLineageTag: name
+		summarizeBy: none
+		sourceColumn: name
+
+	column Country
+		dataType: string
+		lineageTag: 5365c538-3e4f-57fd-be3d-a04f7e48c8c7
+		sourceLineageTag: country
+		summarizeBy: none
+		sourceColumn: country
+
+	column Tier
+		dataType: int64
+		formatString: 0
+		lineageTag: 1916a7b4-f081-5912-ba46-4d75832e59eb
+		sourceLineageTag: tier
+		summarizeBy: none
+		sourceColumn: tier
+
+	column 'Customer since'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 64e9a664-5512-5af9-ab37-851e09dd1a8d
+		sourceLineageTag: customer_since
+		summarizeBy: none
+		sourceColumn: customer_since
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: 816d756c-4d71-5297-af2b-fa33b427edf2
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Customers = entity
+		mode: directLake
+		source
+			entityName: customers
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

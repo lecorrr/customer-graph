@@ -1,0 +1,31 @@
+{
+  "all_staff": "All Staff",
+  "price_groups": [
+    "Sales Nordics",
+    "Sales DACH",
+    "Sales UK and Ireland",
+    "Sales North America",
+    "Revenue Leadership"
+  ],
+  "forecast_groups": ["Revenue Leadership"],
+  "case_groups": {
+    "Security Response": ["Security Response"],
+    "*": [
+      "Support",
+      "Customer Success",
+      "Engineering",
+      "Sales Nordics",
+      "Sales DACH",
+      "Sales UK and Ireland",
+      "Sales North America",
+      "Revenue Leadership"
+    ]
+  },
+  "mailbox_groups": [
+    "Customer Success",
+    "Sales Nordics",
+    "Sales DACH",
+    "Sales UK and Ireland",
+    "Sales North America"
+  ]
+}

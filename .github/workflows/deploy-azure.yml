@@ -1,0 +1,99 @@
+# Puts a commit into one Azure environment. Nothing is stored here that could sign in to Azure: GitHub
+# vouches for the run, and Azure lets exactly this repository's environment in (docs/runbook.md).
+name: Deploy to Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: environment
+        description: Where to
+        required: true
+      with_apps:
+        type: boolean
+        description: Start the containers (not in the first deployment, before the secrets are entered)
+        default: true
+      vault_is_open:
+        type: boolean
+        description: Open the vault to the internet, to enter the secrets
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-${{ inputs.environment }}
+
+env:
+  RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+  WITH_APPS: ${{ inputs.with_apps }}
+  VAULT_IS_OPEN: ${{ inputs.vault_is_open }}
+  FABRIC_WORKSPACE_ID: ${{ vars.FABRIC_WORKSPACE_ID }}
+  FABRIC_LAKEHOUSE_ID: ${{ vars.FABRIC_LAKEHOUSE_ID }}
+  FABRIC_LOAD_NOTEBOOK_ID: ${{ vars.FABRIC_LOAD_NOTEBOOK_ID }}
+  FABRIC_PUBLISH_NOTEBOOK_ID: ${{ vars.FABRIC_PUBLISH_NOTEBOOK_ID }}
+  FABRIC_ADMINISTRATOR: ${{ vars.FABRIC_ADMINISTRATOR }}
+  API_CLIENT_ID: ${{ vars.API_CLIENT_ID }}
+  PAGE_CLIENT_ID: ${{ vars.PAGE_CLIENT_ID }}
+  APP_IMAGE: ${{ vars.REGISTRY }}/customer-graph:${{ github.sha }}
+  GRAPH_IMAGE: ${{ vars.REGISTRY }}/customer-graph-db:${{ github.sha }}
+
+# Named, because the unnamed default does not notice a failure in front of a pipe.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The environment asks its reviewers before a job starts. They read the output of `preview` first.
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}-preview
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # This identity can only read. The level says so, or Azure would ask for the right to write.
+      - name: What would change
+        run: |
+          az deployment group what-if --resource-group "$RESOURCE_GROUP" --parameters infra/main.bicepparam \
+            --validation-level ProviderNoRbac --no-pretty-print false | tee --append "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push the images of this commit
+        if: inputs.with_apps
+        run: |
+          az acr login --name "${APP_IMAGE%%.*}"
+          docker build --pull --target app --tag "$APP_IMAGE" .
+          docker build --pull --tag "$GRAPH_IMAGE" docker/graph
+          docker push "$APP_IMAGE"
+          docker push "$GRAPH_IMAGE"
+      - name: Deploy
+        run: |
+          az deployment group create --resource-group "$RESOURCE_GROUP" --parameters infra/main.bicepparam \
+            --name "customer-graph-$GITHUB_RUN_ID" --query properties.outputs --output json \
+            | tee --append "$GITHUB_STEP_SUMMARY"

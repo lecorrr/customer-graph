@@ -1,0 +1,87 @@
+/// What was promised to a customer in writing, and how delivery stands.
+table Promises
+	lineageTag: b538efad-cc94-5398-a943-57c4d66c2f87
+	sourceLineageTag: [gold].[commitments]
+
+	measure 'Promises late or broken' = COUNTROWS(FILTER(Promises, Promises[Is current] && Promises[Status] IN {"late", "broken"}))
+		formatString: 0
+		lineageTag: 412bb2f2-5aa1-5282-a3b9-383a12252d9f
+
+	/// A promise that was replaced by a newer one is not counted.
+	measure Promises = COUNTROWS(FILTER(Promises, Promises[Is current]))
+		formatString: 0
+		lineageTag: 0e86f836-b853-5e60-b183-7db7b5eb3f83
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: 5ce66390-2ecf-56f6-9eb6-3617172be751
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Feature
+		dataType: string
+		lineageTag: 5dc07d3d-c85a-5bb3-90b5-e59f578f8b8f
+		sourceLineageTag: feature
+		summarizeBy: none
+		sourceColumn: feature
+
+	column Issue
+		dataType: string
+		lineageTag: 7ae6c6f1-9f47-5301-a077-97a772d7eac1
+		sourceLineageTag: issue_key
+		summarizeBy: none
+		sourceColumn: issue_key
+
+	column Due
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 6249159a-1c5d-5214-ab23-619051fcb754
+		sourceLineageTag: due_on
+		summarizeBy: none
+		sourceColumn: due_on
+
+	column Status
+		dataType: string
+		lineageTag: 9a29ea68-877f-5f99-8aec-223e3f0d23fb
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+	column 'Is current'
+		dataType: boolean
+		lineageTag: 622cc1c0-a2ff-5581-b4e5-6212d2aea38f
+		sourceLineageTag: is_current
+		summarizeBy: none
+		sourceColumn: is_current
+
+	column 'Planned delivery'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 77c8d34d-4bd7-5566-be5e-f704713694c6
+		sourceLineageTag: delivery_on
+		summarizeBy: none
+		sourceColumn: delivery_on
+
+	column Quote
+		dataType: string
+		lineageTag: 45182d63-6da2-5788-bdc3-39bbcb762275
+		sourceLineageTag: quote
+		summarizeBy: none
+		sourceColumn: quote
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: 19fa9fe2-53a1-55de-9562-b1a60ff9e4b5
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Promises = entity
+		mode: directLake
+		source
+			entityName: commitments
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

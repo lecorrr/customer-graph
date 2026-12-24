@@ -1,0 +1,19 @@
+[project]
+name = "customer-lakehouse"
+version = "0.1.0"
+description = "The bronze, silver and gold tables of customer-graph, in PySpark on Delta Lake. The same wheel runs locally and in Microsoft Fabric."
+requires-python = ">=3.13,<3.14"
+# Spark and Delta come with the Fabric runtime (2.0: Spark 4.1, Delta 4.2), so the wheel
+# itself needs neither; the group ``spark`` pins the versions Fabric runs, for everywhere else.
+dependencies = ["rapidfuzz>=3.14,<5"]
+
+[project.scripts]
+customer-lakehouse = "customer_lakehouse.cli:main"
+
+[dependency-groups]
+spark = ["pyspark>=4.1,<4.2", "delta-spark>=4.2,<4.3", "pandas>=2.2", "pyarrow>=21"]
+dev = [{ include-group = "spark" }]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.14"]
+build-backend = "uv_build"

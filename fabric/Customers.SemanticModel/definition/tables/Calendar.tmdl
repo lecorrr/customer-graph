@@ -1,0 +1,53 @@
+/// One row per day.
+table Calendar
+	lineageTag: d56770b4-2169-52eb-b65d-2c6c9d964c98
+	sourceLineageTag: [gold].[calendar]
+	dataCategory: Time
+
+	column Day
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 5443af5f-6641-5de2-8a35-9a128471de61
+		sourceLineageTag: day
+		summarizeBy: none
+		sourceColumn: day
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: b0960b1a-0c47-5541-98f5-cd6d862b57bf
+		sourceLineageTag: year
+		summarizeBy: none
+		sourceColumn: year
+
+	column Quarter
+		dataType: string
+		lineageTag: 5e43c105-6afb-5355-88b3-b92848750d7f
+		sourceLineageTag: quarter
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column Month
+		dataType: string
+		lineageTag: b7cdea19-d4c4-5073-8a58-84c44721b556
+		sourceLineageTag: month
+		summarizeBy: none
+		sourceColumn: month
+		sortByColumn: 'Month order'
+
+	column 'Month order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 38170822-5dac-567d-bf5d-f8f22ba441b7
+		sourceLineageTag: month_order
+		summarizeBy: none
+		sourceColumn: month_order
+
+	partition Calendar = entity
+		mode: directLake
+		source
+			entityName: calendar
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

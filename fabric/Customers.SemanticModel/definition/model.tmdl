@@ -1,0 +1,19 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+
+ref table Customers
+ref table Contracts
+ref table Opportunities
+ref table Prices
+ref table Promises
+ref table Cases
+ref table 'Late answers'
+ref table 'Risk signals'
+ref table Calendar
+ref table Publication
+ref table 'Access people'
+
+ref role Reader

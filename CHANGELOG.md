@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.1.2, 2026-12-24
+
+- `CG_FINDER=model` has documents read by a language model. The names in the code and the documents say what
+  a part does. Which models are used stands in one place, beside their prices.
+
+## 0.1.1, 2026-12-24
+
+- The evaluation with a real model ends at the first refusal that will not go away (a wrong key, no credit,
+  no such model) and says why. Before, it failed once for every question. What was answered is kept.
+- `--first 10` takes questions of all kinds, so a pilot shows what the whole run will cost.
+- One reply of the model may use 16,000 tokens, its thinking included, instead of 8,000.
+
+## 0.1.0, 2026-12-24
+
+The first version.
+
+- Connectors for Salesforce, Clari, Jira, ServiceNow and Microsoft 365 that fetch what changed and who
+  may read it.
+- A lakehouse in PySpark and Delta for Fabric's runtime 2.0: bronze, silver, matching of customers, gold,
+  and rules that stop a wrong publication.
+- Reading of contracts, amendments, notes and e-mails, with OCR for scans, by rules or by a language model.
+- A knowledge graph in FalkorDB with one gate for all queries, versions and a way back.
+- An assistant whose every claim is compared with its evidence, on a web page, an API and an MCP server.
+- Azure resources in Bicep, Fabric items, and a Power BI model and report as code.
+- An invented company with simulated systems, and measures from the scan to the answer.

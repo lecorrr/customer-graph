@@ -1,0 +1,8 @@
+# What differs between workspaces. fabric-cicd puts the ids in while it deploys.
+find_replace:
+  - find_value: "00000000-0000-0000-0000-000000000001"
+    replace_value: { _ALL_: "$workspace.$id" }
+    item_type: "SemanticModel"
+  - find_value: "00000000-0000-0000-0000-000000000002"
+    replace_value: { _ALL_: "$items.Lakehouse.customer_lake.$id" }
+    item_type: "SemanticModel"

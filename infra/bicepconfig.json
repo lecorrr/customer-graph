@@ -1,0 +1,22 @@
+{
+  "analyzers": {
+    "core": {
+      "rules": {
+        "no-unused-params": { "level": "error" },
+        "no-unused-vars": { "level": "error" },
+        "no-hardcoded-location": { "level": "error" },
+        "no-hardcoded-env-urls": { "level": "error" },
+        "outputs-should-not-contain-secrets": { "level": "error" },
+        "secure-params-in-nested-deploy": { "level": "error" },
+        "secure-secrets-in-params": { "level": "error" },
+        "use-secure-value-for-secure-inputs": { "level": "error" },
+        "use-resource-id-functions": { "level": "error" },
+        "use-resource-symbol-reference": { "level": "error" },
+        "use-parent-property": { "level": "error" },
+        "use-recent-api-versions": { "level": "warning", "maxAgeInDays": 730 },
+        "prefer-interpolation": { "level": "error" },
+        "simplify-interpolation": { "level": "error" }
+      }
+    }
+  }
+}

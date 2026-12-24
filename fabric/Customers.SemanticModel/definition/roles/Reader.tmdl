@@ -1,0 +1,22 @@
+/// Everybody reads through this role. People with write access to the workspace are not filtered,
+/// so readers get the report through an app or as viewers. docs/runbook.md says how.
+role Reader
+	modelPermission: read
+
+	tablePermission Customers = Customers[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission Contracts = Contracts[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission Opportunities = Opportunities[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission Prices = Prices[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission Promises = Promises[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission Cases = Cases[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission 'Late answers' = 'Late answers'[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission 'Risk signals' = 'Risk signals'[Access id] IN SELECTCOLUMNS(FILTER('Access people', 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())), "id", 'Access people'[Access id])
+
+	tablePermission 'Access people' = 'Access people'[Sign-in name] = LOWER(USERPRINCIPALNAME())

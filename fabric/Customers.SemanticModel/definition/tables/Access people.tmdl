@@ -1,0 +1,28 @@
+/// Who may see the rows with this access id. Only the row filters use it.
+table 'Access people'
+	lineageTag: c6736793-ae12-56c1-ad2b-020c9bed45c0
+	isHidden
+	sourceLineageTag: [gold].[access_people]
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: ad5264cf-a5d7-5265-9cc2-a7c1c0edf806
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	column 'Sign-in name'
+		dataType: string
+		isHidden
+		lineageTag: 5fe6bbf3-69be-570c-8c46-70d3fc2b351e
+		sourceLineageTag: sign_in_name
+		summarizeBy: none
+		sourceColumn: sign_in_name
+
+	partition 'Access people' = entity
+		mode: directLake
+		source
+			entityName: access_people
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

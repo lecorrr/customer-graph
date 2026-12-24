@@ -1,0 +1,79 @@
+/// Renewals and new business from Salesforce.
+table Opportunities
+	lineageTag: 346b37bf-d6a2-54b3-a8c1-f3a04e5b6ae0
+	sourceLineageTag: [gold].[opportunities]
+
+	column 'Opportunity id'
+		dataType: string
+		isHidden
+		lineageTag: 1135235b-dca5-5124-968a-5dbbcb0f6aa8
+		sourceLineageTag: opportunity_id
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: c2dcc758-2253-52a6-92cd-d3be0e4a7fc8
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Opportunity
+		dataType: string
+		lineageTag: afc3b4f2-e7ab-5ec5-afe8-166f2e6939df
+		sourceLineageTag: name
+		summarizeBy: none
+		sourceColumn: name
+
+	column Kind
+		dataType: string
+		lineageTag: fa852c03-f233-5f20-9010-81e5405b7ef4
+		sourceLineageTag: kind
+		summarizeBy: none
+		sourceColumn: kind
+
+	column Stage
+		dataType: string
+		lineageTag: a15780b1-18bf-52d1-a73a-cb8cb2c2dc00
+		sourceLineageTag: stage
+		summarizeBy: none
+		sourceColumn: stage
+
+	column 'Close date'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: efbf34de-b5c4-5269-a932-f3f96f1043b6
+		sourceLineageTag: close_date
+		summarizeBy: none
+		sourceColumn: close_date
+
+	column 'Times moved'
+		dataType: int64
+		formatString: 0
+		lineageTag: 3050f1a7-6977-5374-8781-b683c8229b0c
+		sourceLineageTag: times_moved
+		summarizeBy: none
+		sourceColumn: times_moved
+
+	column 'Is open'
+		dataType: boolean
+		lineageTag: cc2f07eb-8745-5ac3-a79b-632a75ae9991
+		sourceLineageTag: is_open
+		summarizeBy: none
+		sourceColumn: is_open
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: d6f682ed-4f4b-569b-914d-4355b4398e7b
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Opportunities = entity
+		mode: directLake
+		source
+			entityName: opportunities
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

@@ -1,0 +1,83 @@
+/// Support cases from ServiceNow.
+table Cases
+	lineageTag: ee63132e-4e14-596e-9e58-215400ddaf2e
+	sourceLineageTag: [gold].[cases]
+
+	measure 'Cases opened' = COUNTROWS(Cases)
+		formatString: 0
+		lineageTag: 1df1e7e1-b215-5f1b-b9ea-f51ac87642d6
+
+	column Case
+		dataType: string
+		lineageTag: d0b66f51-8a26-5249-8462-6dd3d6745aff
+		sourceLineageTag: number
+		summarizeBy: none
+		sourceColumn: number
+
+	column 'Customer id'
+		dataType: string
+		isHidden
+		lineageTag: 227d7ad9-e9e6-58d1-a28c-17097ecdf642
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column Subject
+		dataType: string
+		lineageTag: ea2f068a-cc73-5b7d-8d6b-a3a20b98ee1e
+		sourceLineageTag: subject
+		summarizeBy: none
+		sourceColumn: subject
+
+	column Priority
+		dataType: int64
+		formatString: 0
+		lineageTag: b5a2aa1a-bf6b-5aa3-b787-e24a12ac8f77
+		sourceLineageTag: priority
+		summarizeBy: none
+		sourceColumn: priority
+
+	column State
+		dataType: string
+		lineageTag: ae7fb9d2-a5e8-5930-97d6-7e5fbdc74e34
+		sourceLineageTag: state
+		summarizeBy: none
+		sourceColumn: state
+
+	column 'Opened on'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 61ab83f9-7a4c-5dc8-92d0-f7f4a93c088b
+		sourceLineageTag: opened_on
+		summarizeBy: none
+		sourceColumn: opened_on
+
+	column 'Hours to first answer'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: eb5b2423-7e05-50d2-9844-083a72ff216f
+		sourceLineageTag: response_hours
+		summarizeBy: none
+		sourceColumn: response_hours
+
+	column 'Is open'
+		dataType: boolean
+		lineageTag: 7421b1e9-5355-5e55-bdc1-34bb9f00f4de
+		sourceLineageTag: is_open
+		summarizeBy: none
+		sourceColumn: is_open
+
+	column 'Access id'
+		dataType: string
+		isHidden
+		lineageTag: 2cfe9032-f870-51a0-ac90-8cd3b755c272
+		sourceLineageTag: access_id
+		summarizeBy: none
+		sourceColumn: access_id
+
+	partition Cases = entity
+		mode: directLake
+		source
+			entityName: cases
+			schemaName: gold
+			expressionSource: 'DirectLake - customer_lake'

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "publish",
+    "description": "Matches customers and builds the gold tables, if they pass their checks."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5d4c4378-529d-5137-9015-737af75803fa"
+  }
+}
