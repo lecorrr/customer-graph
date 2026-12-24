@@ -1,13 +1,17 @@
 """What the templates and the code must agree on. Bicep checks the rest when it compiles them."""
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 from customer_graph.settings import load_settings
 
-APPS = (Path(__file__).resolve().parents[2] / "infra/modules/apps.bicep").read_text()
+ROOT = Path(__file__).resolve().parents[2]
+APPS = (ROOT / "infra/modules/apps.bicep").read_text()
+FABRIC = ROOT / "fabric/customer_lakehouse.Environment/Libraries/PublicLibraries/environment.yml"
 
 
 def given(start: str, end: str) -> dict[str, str]:
@@ -54,5 +58,14 @@ def test_a_container_gets_settings_it_can_start_with(container, monkeypatch, tmp
 
 def test_no_key_and_no_password_is_written_down():
     assert not re.findall(r"listKeys|adminUserEnabled: true|disableLocalAuth: false", "".join(
-        file.read_text() for file in (Path(__file__).resolve().parents[2] / "infra").rglob("*.bicep")
+        file.read_text() for file in (ROOT / "infra").rglob("*.bicep")
     ))  # fmt: skip
+
+
+def test_fabric_installs_the_versions_the_lakehouse_was_tested_with():
+    locked = {one["name"]: one["version"] for one in tomllib.loads((ROOT / "uv.lock").read_text())["package"]}
+    needs = tomllib.loads((ROOT / "lakehouse/pyproject.toml").read_text())["project"]["dependencies"]
+    names = [re.split(r"[^\w-]", need)[0] for need in needs]
+    assert yaml.safe_load(FABRIC.read_text()) == {
+        "dependencies": [{"pip": [f"{name}=={locked[name]}" for name in names]}]
+    }, f"raise the versions in {FABRIC.relative_to(ROOT)} together with uv.lock"

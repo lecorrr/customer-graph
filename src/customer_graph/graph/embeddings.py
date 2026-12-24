@@ -10,7 +10,7 @@ from typing import Protocol
 import httpx2
 import numpy as np
 import onnxruntime
-from tokenizers import Tokenizer
+from tokenizers import Padding, Tokenizer, Truncation
 
 MODEL_URL = "https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz"
 MODEL_SHA256 = "913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3"
@@ -58,9 +58,10 @@ class MiniLm:
         for name in FILES:
             if not (folder / name).is_file():
                 raise ModelMissing(f"{folder / name} is missing; run 'customer-graph download-model'")
-        self._tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
-        self._tokenizer.enable_truncation(MOST_TOKENS)
-        self._tokenizer.enable_padding()
+        tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        tokenizer.truncation = Truncation(MOST_TOKENS)
+        tokenizer.padding = Padding()
+        self._tokenizer = tokenizer.compile()
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads = threads
         self._session = onnxruntime.InferenceSession(

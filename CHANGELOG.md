@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4, 2026-12-24
+
+- Ten packages are newer, among them tokenizers 1.0, rapidfuzz 4.0 and reportlab 5.1. The results are the
+  same as before to the last bit: the vectors of 814 texts, 28,000 pairs of names, 3,000 quotes, 301 papers.
+- Fabric installs the version of rapidfuzz the tests ran with, and a test compares the two.
+
 ## 0.1.3, 2026-12-24
 
 - `make check` runs all tests in one go. Before, two test folders had the same name for Python, and it
