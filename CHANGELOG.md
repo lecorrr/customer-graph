@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5, 2026-12-24
+
+- pypdf 7.4.1 closes two ways to fill the memory with a prepared PDF. It reads the invented company's papers
+  as before. FastAPI is 0.168.2.
+
 ## 0.1.4, 2026-12-24
 
 - Ten packages are newer, among them tokenizers 1.0, rapidfuzz 4.0 and reportlab 5.1. The results are the
