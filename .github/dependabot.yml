@@ -8,11 +8,10 @@ updates:
     groups:
       python: { patterns: ["*"] }
     ignore:
-      # Spark and Delta move together with Fabric's runtime (docs/decisions/0002).
+      # Spark and Delta move together and by hand, with Fabric's runtime (docs/decisions/0002). Delta names
+      # the newest Spark it works with, so one of them alone cannot be raised.
       - dependency-name: pyspark
-        versions: [">=4.2"]
       - dependency-name: delta-spark
-        versions: [">=4.3"]
 
   - package-ecosystem: github-actions
     directory: /

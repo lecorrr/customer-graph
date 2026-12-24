@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3, 2026-12-24
+
+- `make check` runs all tests in one go. Before, two test folders had the same name for Python, and it
+  stopped before the first test. `make test-db check` finds the database it has just started.
+- The pipeline's search for known holes passes over CVE-2026-137940 in Pillow, with the reason beside it.
+- Dependabot leaves Spark and Delta alone, and three actions of the pipeline are newer.
+
 ## 0.1.2, 2026-12-24
 
 - `CG_FINDER=model` has documents read by a language model. The names in the code and the documents say what

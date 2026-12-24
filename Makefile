@@ -6,11 +6,10 @@
 unexport PYTHONPATH
 
 TEST_DB := customer-graph-test-db
-# Without a database the tests of the graph are skipped on a laptop. In the pipeline they would fail.
-ifneq ($(shell docker ps --quiet --filter name=^$(TEST_DB)$$ 2>/dev/null),)
-TEST_FALKORDB_URL ?= redis://:write@127.0.0.1:16380
-export TEST_FALKORDB_URL
-endif
+# Where the tests find the graph database. Make looks when a recipe starts, so that `make test-db check`
+# sees the one it has just started. Without any, the tests of the graph are skipped on a laptop. In the
+# pipeline they would fail.
+GRAPH = $(if $(shell docker ps --quiet --filter name=^$(TEST_DB)$$ 2>/dev/null),TEST_FALKORDB_URL=$${TEST_FALKORDB_URL:-redis://:write@127.0.0.1:16380})
 
 USD ?= 1
 HALF ?= development
@@ -30,12 +29,12 @@ check: ## everything the pipeline runs on the code: format, lint, import rules, 
 	uv run ruff check .
 	uv run lint-imports
 	uv run mypy
-	uv run coverage run -m pytest
+	$(GRAPH) uv run coverage run -m pytest
 	uv run coverage combine --quiet
 	uv run coverage report
 
 test: ## the tests that need no Spark: about half a minute
-	uv run pytest tests simulators/tests --ignore tests/lakehouse
+	$(GRAPH) uv run pytest tests simulators/tests --ignore tests/lakehouse
 
 test-db: ## start an empty graph database for the tests, from the project's own image
 	docker build --quiet --tag customer-graph-db docker/graph
