@@ -4,7 +4,7 @@ so a run that dies half-way leaves nothing the next step would read."""
 import hashlib
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel, ConfigDict
 
@@ -15,6 +15,8 @@ BATCHES = "batches"
 # Spark skips files whose name starts with an underscore, so this one has none.
 MANIFEST = "manifest.json"
 CONTENT = "content"
+# Names sort by time.
+BATCH_ID = "%Y%m%dT%H%M%S%fZ"
 
 
 class LandedFile(BaseModel):
@@ -87,11 +89,15 @@ class Landing:
         return dict(manifest.cursor) if manifest else {}
 
     def open_batch(self, system: System, now: datetime) -> Batch:
-        """Batch names sort by time. A second batch in the same second would hide the first."""
-        batch_id = now.astimezone(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        """Named after ``now``. Where the clock stands still, as in the demo, a second batch of the same
+        moment gets the next name after the first."""
+        batch_id = now.astimezone(UTC).strftime(BATCH_ID)
         previous = self.last_manifest(system)
+        if previous and now < previous.created_at:
+            raise ValueError(f"{system} was already fetched as of {previous.created_at.isoformat()}, which is later")
         if previous and batch_id <= previous.batch_id:
-            raise ValueError(f"batch {batch_id} of {system} is not newer than {previous.batch_id}")
+            last = datetime.strptime(previous.batch_id, BATCH_ID).replace(tzinfo=UTC)
+            batch_id = (last + timedelta(microseconds=1)).strftime(BATCH_ID)
         return Batch(self.store, system, batch_id)
 
     def commit(self, batch: Batch, cursor: Mapping[str, str], now: datetime) -> Manifest:

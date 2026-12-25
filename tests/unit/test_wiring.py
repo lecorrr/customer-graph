@@ -47,7 +47,7 @@ def test_the_chosen_ocr_and_finder_are_used(tmp_path):
 def test_without_a_way_to_sign_in_nothing_is_served(tmp_path):
     settings = settings_with(tmp_path).model_copy(update={"sign_in": None})
     with pytest.raises(SettingMissing, match="nobody could be told apart"):
-        wiring.services(settings)
+        wiring.services(settings, tmp_path / "questions")
 
 
 def test_without_the_directory_nothing_is_fetched(tmp_path):

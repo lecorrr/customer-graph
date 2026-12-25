@@ -34,7 +34,6 @@ from customer_graph.api.shapes import (
     StepEvent,
 )  # fmt: skip
 from customer_graph.assistant import Asker, Assistant, AssistantFailed, Links, Step, Turn, look_up
-from customer_graph.core.cypher import literal
 from customer_graph.graph import (
     GraphFailed,
     Graphs,
@@ -266,7 +265,7 @@ async def _answer(
 
 
 def _title(graph: PersonalGraph, person_id: str) -> str | None:
-    rows = graph.ask(f"MATCH (p:Person {{id: {literal(person_id)}}}) RETURN p.title").values
+    rows = graph.ask_own("MATCH (p:Person {id: $person}) RETURN p.title", person=person_id).values
     return rows[0][0] if rows else None
 
 

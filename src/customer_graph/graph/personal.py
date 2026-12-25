@@ -3,6 +3,7 @@
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 from math import log
 from typing import Any, Literal
 
@@ -67,6 +68,13 @@ class FoundPassage:
     happened_at: str | None
 
 
+@lru_cache(maxsize=1000)
+def _checked(query: str, given: frozenset[str]) -> GuardedQuery:
+    """A query of our own, checked when it is first asked and then remembered. The pages ask the same
+    few all day. Nobody's rights are in it: they are added each time it runs."""
+    return guard(query, given)
+
+
 @dataclass(frozen=True, slots=True)
 class PersonalGraph:
     """One person's view of one version. A question is answered from a single version, even if a
@@ -80,15 +88,17 @@ class PersonalGraph:
 
     def ask(self, query: str | GuardedQuery) -> Rows:
         """Runs a query that went through the guard. Text goes through it here."""
-        guarded = guard(query) if isinstance(query, str) else query
-        rows = self._run(guarded.text, dict(guarded.parameters))
-        shown = tuple(tuple(row) for row in rows[: guarded.limit])
-        return Rows(guarded.columns, guarded.labels, shown, len(rows) > guarded.limit)
+        return self._answer(guard(query) if isinstance(query, str) else query, {})
 
-    def ask_all(self, query: str) -> list[dict[str, Any]]:
-        """Every row of a query that is sorted and has no limit, page by page."""
+    def ask_own(self, query: str, **values: object) -> Rows:
+        """Runs a query that stands in this code. It says ``$name`` where one of the ``values`` belongs.
+        With a value in it, each value would make it another text, to be checked and remembered."""
+        return self._answer(_checked(query, frozenset(values)), values)
+
+    def ask_all(self, query: str, **values: object) -> list[dict[str, Any]]:
+        """Every row of a query of our own that is sorted and has no limit, page by page."""
         rows: list[dict[str, Any]] = []
-        while page := self.ask(f"{query} SKIP {len(rows)}"):
+        while page := self.ask_own(f"{query} SKIP {len(rows)}", **values):
             rows += page.as_dicts()
             if not page.is_cut_off:
                 break
@@ -113,6 +123,11 @@ class PersonalGraph:
         where = f"p.parent_id = $parent AND p.number >= $start AND {may_read('p')}"
         query = f"MATCH (p:Passage) WHERE {where} RETURN {PASSAGE_FIELDS} ORDER BY p.number LIMIT $count"
         return self._passages(query, {"parent": parent_id, "start": start, "count": count})
+
+    def _answer(self, guarded: GuardedQuery, values: Mapping[str, object]) -> Rows:
+        rows = self._run(guarded.text, {**guarded.parameters, **values})
+        shown = tuple(tuple(row) for row in rows[: guarded.limit])
+        return Rows(guarded.columns, guarded.labels, shown, len(rows) > guarded.limit)
 
     def _by_meaning(self, text: str, customer_id: str | None) -> list[str]:
         # Compares with every passage the person may read. An index would rank before it filters.
@@ -187,7 +202,10 @@ class Graphs:
 
     def for_person(self, ids: Sequence[str] | frozenset[str]) -> PersonalGraph:
         """``ids`` come from a checked token: the person's own and those of all their groups."""
-        version = Versions(self._db).live()
+        try:
+            version = Versions(self._db).live()
+        except RedisError as e:
+            raise GraphFailed("the graph database does not answer") from e
         if version.embedder != self._embedder.name:
             raise GraphFailed(f"the graph was built with {version.embedder}, this process uses {self._embedder.name}")
         return PersonalGraph(version, frozenset(ids), self._db, self._embedder)

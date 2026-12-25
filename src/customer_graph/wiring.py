@@ -3,11 +3,13 @@
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import datetime
+from pathlib import Path
 
 import httpx2
 from azure.ai.documentintelligence import DocumentIntelligenceClient
 from azure.identity import DefaultAzureCredential
 from falkordb import FalkorDB
+from redis import BlockingConnectionPool
 
 from customer_graph.api import Allowance, Doorkeeper, IdentityProvider, Services
 from customer_graph.assistant import Assistant, Links
@@ -29,6 +31,10 @@ FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 STORAGE_SCOPE = "https://storage.azure.com/.default"
 TIMEOUT_SECONDS = 60
 SIGN_IN_TIMEOUT_SECONDS = 10
+# Of each process that reads the graph. When more than 25 queries wait (docker/graph/start.sh), the
+# database refuses the next one. With so few connections they wait here instead, and none is refused.
+READER_CONNECTIONS = 6
+READER_WAIT_SECONDS = 10
 
 
 class SettingMissing(ValueError):
@@ -75,10 +81,16 @@ def graph_database(settings: Settings) -> FalkorDB:
 def graph_reader(settings: Settings) -> FalkorDB:
     """The graph for the API and the assistant. Without a password, as on a developer's machine,
     the database has no users that could be told apart."""
-    if settings.falkordb_reader_password is None:
-        return FalkorDB.from_url(settings.falkordb_url)
-    password = settings.falkordb_reader_password.get_secret_value()
-    return FalkorDB.from_url(settings.falkordb_url, username="reader", password=password)
+    password = settings.falkordb_reader_password
+    user = {"username": "reader", "password": password.get_secret_value()} if password else {}
+    connections = BlockingConnectionPool.from_url(
+        settings.falkordb_url,
+        max_connections=READER_CONNECTIONS,
+        timeout=READER_WAIT_SECONDS,
+        decode_responses=True,
+        **user,
+    )
+    return FalkorDB(connection_pool=connections)
 
 
 def access_rules(settings: Settings) -> AccessRules:
@@ -139,8 +151,8 @@ def _graph_sign_in(graph: GraphApiSettings) -> httpx2.Auth:
     return ClientCredentials(graph.token_url, graph.client_id, graph.client_secret.get_secret_value(), GRAPH_SCOPE)
 
 
-def services(settings: Settings) -> Services:
-    """Everything the API needs."""
+def services(settings: Settings, questions: Path) -> Services:
+    """Everything the API needs. In the file ``questions``, all processes of a server count together."""
     sign_in = settings.sign_in
     if sign_in is None:
         raise SettingMissing("CG_SIGN_IN__… is needed: without it nobody could be told apart")
@@ -151,7 +163,7 @@ def services(settings: Settings) -> Services:
         graphs=Graphs(graph_reader(settings), MiniLm(settings.embedding_model)),
         doorkeeper=Doorkeeper(provider, sign_in.issuer, sign_in.audience, sign_in.scope),
         links=links,
-        allowance=Allowance(settings.questions_per_hour),
+        allowance=Allowance(settings.questions_per_hour, questions),
         assistant=Assistant(async_client(model_access(model)), model.assistant, links) if model else None,
         page_client_id=sign_in.page_client_id,
         public_url=settings.public_url.rstrip("/"),

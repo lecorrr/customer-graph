@@ -2,6 +2,8 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx2
 import pytest
@@ -33,17 +35,20 @@ async def serving(
     graphs: Graphs, model: FakeModel | None = None, per_hour: int = 100
 ) -> AsyncIterator[httpx2.AsyncClient]:
     provider = IdentityProvider(httpx2.AsyncClient(transport=httpx2.MockTransport(Entra().answer)), ISSUER)
-    services = Services(
-        graphs=graphs,
-        doorkeeper=Doorkeeper(provider, ISSUER, AUDIENCE, SCOPE),
-        links=LINKS,
-        allowance=Allowance(per_hour),
-        assistant=Assistant(model.client(), ASSISTANT_MODEL, LINKS) if model else None,
-        page_client_id="page-1",
-        public_url=ADDRESS,
-    )
-    app = create_app(services)
-    transport = httpx2.ASGITransport(app=app, raise_app_exceptions=False)
-    async with app.router.lifespan_context(app), httpx2.AsyncClient(transport=transport, base_url=ADDRESS) as client:
-        client.app = app
-        yield client
+    with TemporaryDirectory() as folder:
+        services = Services(
+            graphs=graphs,
+            doorkeeper=Doorkeeper(provider, ISSUER, AUDIENCE, SCOPE),
+            links=LINKS,
+            allowance=Allowance(per_hour, Path(folder, "questions")),
+            assistant=Assistant(model.client(), ASSISTANT_MODEL, LINKS) if model else None,
+            page_client_id="page-1",
+            public_url=ADDRESS,
+        )
+        app = create_app(services)
+        client = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app, raise_app_exceptions=False), base_url=ADDRESS
+        )
+        async with app.router.lifespan_context(app), client:
+            client.app = app
+            yield client

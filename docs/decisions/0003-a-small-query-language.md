@@ -17,5 +17,8 @@ run read-only queries, and each passage is compared with the caller's groups onc
 instead. The rule is tested with random people and queries against a plain Python model of it, and
 a changed guard was shown to fail these tests.
 
+Checking takes time. A quarter of the work behind a page was checking the same queries again, so a query
+of our own code is now checked once and remembered. One from the model is checked every time.
+
 A set of fixed tools would have been safer still and is what the brief of a customer uses. It would
 answer only the questions somebody thought of.

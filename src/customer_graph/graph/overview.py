@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from customer_graph.core.cypher import literal
 from customer_graph.graph.personal import PersonalGraph
 
 CUSTOMERS = """
@@ -44,37 +43,36 @@ class PictureEdge:
 
 
 # Each query gives pairs: the id and title of a node, the edge, and the node it leads to.
-# {customer} is replaced by the customer's id.
 AROUND: Mapping[tuple[str, str, str], str] = {
     ("Contract", "WITH_CUSTOMER", "Customer"): """
-        MATCH (a:Contract)-[:WITH_CUSTOMER]->(b:Customer {id: {customer}})
+        MATCH (a:Contract)-[:WITH_CUSTOMER]->(b:Customer {id: $customer})
         RETURN a.id, a.id, b.id, b.name ORDER BY a.id LIMIT 3""",
     ("Opportunity", "FOR_CUSTOMER", "Customer"): """
-        MATCH (a:Opportunity)-[:FOR_CUSTOMER]->(b:Customer {id: {customer}}) WHERE a.is_open
+        MATCH (a:Opportunity)-[:FOR_CUSTOMER]->(b:Customer {id: $customer}) WHERE a.is_open
         RETURN a.id, a.name, b.id, b.name ORDER BY a.close_date LIMIT 4""",
     ("Commitment", "MADE_TO", "Customer"): """
-        MATCH (a:Commitment)-[:MADE_TO]->(b:Customer {id: {customer}}) WHERE a.is_current AND a.status <> 'kept'
+        MATCH (a:Commitment)-[:MADE_TO]->(b:Customer {id: $customer}) WHERE a.is_current AND a.status <> 'kept'
         RETURN a.id, a.feature, b.id, b.name ORDER BY a.due_on LIMIT 5""",
     ("Case", "RAISED_BY", "Customer"): """
-        MATCH (a:Case)-[:RAISED_BY]->(b:Customer {id: {customer}}) WHERE a.is_open
+        MATCH (a:Case)-[:RAISED_BY]->(b:Customer {id: $customer}) WHERE a.is_open
         RETURN a.id, a.id, b.id, b.name ORDER BY a.priority, a.opened_at LIMIT 6""",
     ("RiskSignal", "THREATENS", "Customer"): """
-        MATCH (a:RiskSignal)-[:THREATENS]->(b:Customer {id: {customer}})
+        MATCH (a:RiskSignal)-[:THREATENS]->(b:Customer {id: $customer})
         RETURN a.id, a.kind, b.id, b.name ORDER BY a.points DESC LIMIT 5""",
     ("Contact", "WORKS_AT", "Customer"): """
-        MATCH (a:Contact)-[:WORKS_AT]->(b:Customer {id: {customer}}) WHERE a.left_on IS NULL
+        MATCH (a:Contact)-[:WORKS_AT]->(b:Customer {id: $customer}) WHERE a.left_on IS NULL
         RETURN a.id, a.name, b.id, b.name ORDER BY a.name LIMIT 3""",
     ("Commitment", "DELIVERED_BY", "Issue"): """
-        MATCH (a:Commitment)-[:DELIVERED_BY]->(b:Issue), (a)-[:MADE_TO]->(c:Customer {id: {customer}})
+        MATCH (a:Commitment)-[:DELIVERED_BY]->(b:Issue), (a)-[:MADE_TO]->(c:Customer {id: $customer})
         WHERE a.is_current AND a.status <> 'kept' RETURN a.id, a.feature, b.id, b.id ORDER BY a.due_on LIMIT 5""",
     ("Case", "CAUSED_BY", "Issue"): """
-        MATCH (a:Case)-[:CAUSED_BY]->(b:Issue), (a)-[:RAISED_BY]->(c:Customer {id: {customer}}) WHERE a.is_open
+        MATCH (a:Case)-[:CAUSED_BY]->(b:Issue), (a)-[:RAISED_BY]->(c:Customer {id: $customer}) WHERE a.is_open
         RETURN a.id, a.id, b.id, b.id ORDER BY a.priority, a.opened_at LIMIT 6""",
     ("Issue", "FIXED_IN", "Release"): """
         MATCH (a:Issue)-[:FIXED_IN]->(b:Release), (k:Case)-[:CAUSED_BY]->(a), (k)-[:RAISED_BY]->(c:Customer
-        {id: {customer}}) WHERE k.is_open RETURN DISTINCT a.id, a.id, b.id, b.name ORDER BY a.id LIMIT 6""",
+        {id: $customer}) WHERE k.is_open RETURN DISTINCT a.id, a.id, b.id, b.name ORDER BY a.id LIMIT 6""",
     ("Contract", "WRITTEN_IN", "Document"): """
-        MATCH (a:Contract)-[:WRITTEN_IN]->(b:Document), (a)-[:WITH_CUSTOMER]->(c:Customer {id: {customer}})
+        MATCH (a:Contract)-[:WRITTEN_IN]->(b:Document), (a)-[:WITH_CUSTOMER]->(c:Customer {id: $customer})
         RETURN a.id, a.id, b.id, b.title ORDER BY b.id LIMIT 3""",
 }
 
@@ -84,7 +82,7 @@ def surroundings(graph: PersonalGraph, customer_id: str) -> tuple[list[PictureNo
     nodes: dict[str, PictureNode] = {}
     edges: list[PictureEdge] = []
     for (start, kind, end), query in AROUND.items():
-        for a, a_title, b, b_title in graph.ask(query.replace("{customer}", literal(customer_id))).values:
+        for a, a_title, b, b_title in graph.ask_own(query, customer=customer_id).values:
             for label, key, title in ((start, a, a_title), (end, b, b_title)):
                 nodes.setdefault(f"{label}/{key}", PictureNode(f"{label}/{key}", label, str(title)))
             edges.append(PictureEdge(f"{start}/{a}", f"{end}/{b}", kind))

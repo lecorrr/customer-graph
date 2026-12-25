@@ -8,7 +8,6 @@ from urllib.parse import quote
 
 from customer_graph.assistant.answer import Claim, ShownEvidence, SourceLink
 from customer_graph.assistant.evidence import Evidence, EvidenceLog
-from customer_graph.core.cypher import literal
 from customer_graph.core.ontology import BASED_ON_ENDS, NODES
 from customer_graph.graph import PersonalGraph
 
@@ -103,8 +102,8 @@ def _own_links(graph: PersonalGraph, links: Links, label: str, keys: Iterable[st
     properties = NODES[label].properties
     title = TITLES.get(label, "id")
     place = "origin" if "origin" in properties else "url" if "url" in properties else "id"
-    query = f"MATCH (n:{label}) WHERE n.id IN {_listed(keys)} RETURN n.id AS id, n.{title} AS title, n.{place} AS place"
-    for row in graph.ask_all(f"{query} ORDER BY id"):
+    query = f"MATCH (n:{label}) WHERE n.id IN $keys RETURN n.id AS id, n.{title} AS title, n.{place} AS place"
+    for row in graph.ask_all(f"{query} ORDER BY id", keys=sorted(keys)):
         where = row["place"]
         url = links.to(where) if place == "origin" else _web_address(where) if place == "url" else None
         yield SourceLink(label=label, id=row["id"], title=str(row["title"] or row["id"]), url=url)
@@ -114,14 +113,10 @@ def _records_behind(graph: PersonalGraph, label: str, keys: Iterable[str]) -> di
     kind, ends = BEHIND[label]
     behind = defaultdict(list)
     for end in ends:
-        path = f"MATCH (n:{label})-[:{kind}]->(r:{end}) WHERE n.id IN {_listed(keys)}"
-        for row in graph.ask_all(f"{path} RETURN n.id AS id, r.id AS record ORDER BY id, record"):
+        path = f"MATCH (n:{label})-[:{kind}]->(r:{end}) WHERE n.id IN $keys"
+        for row in graph.ask_all(f"{path} RETURN n.id AS id, r.id AS record ORDER BY id, record", keys=sorted(keys)):
             behind[row["id"]].append((end, row["record"]))
     return behind
-
-
-def _listed(keys: Iterable[str]) -> str:
-    return f"[{', '.join(literal(key) for key in sorted(keys))}]"
 
 
 def _web_address(url: str | None) -> str | None:

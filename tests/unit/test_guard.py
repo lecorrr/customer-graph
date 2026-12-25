@@ -88,6 +88,19 @@ def test_every_node_and_edge_is_filtered_and_values_travel_apart():
     assert (query.columns, query.labels) == (("k.id", "c.id"), ("Contract", "Customer"))
 
 
+def test_a_query_of_our_own_may_name_values_that_come_later():
+    query = guard("MATCH (c:Customer {id: $customer}) WHERE c.name IN $names RETURN c.id", {"customer", "names"})
+    assert "{id: $customer}" in query.text
+    assert "(c.name IN $names)" in query.text
+    assert not query.parameters
+
+
+@pytest.mark.parametrize("name", ["me", "other", "customers", "p0"])
+def test_only_the_names_that_were_announced_may_stand_in_it(name):
+    with pytest.raises(QueryRefused, match="unexpected character"):
+        guard(f"MATCH (c:Customer {{id: ${name}}}) RETURN c.id", {"customer"})
+
+
 def test_a_choice_of_conditions_cannot_get_around_the_filter():
     query = guard("MATCH (c:Customer) WHERE c.tier = 'gold' OR true RETURN c.id")
     condition = query.text.split(" WHERE ", 1)[1]

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rapidfuzz import fuzz, process, utils
 
 from customer_graph.assistant.evidence import EvidenceLog
-from customer_graph.core.cypher import QueryRefused, literal
+from customer_graph.core.cypher import QueryRefused
 from customer_graph.graph import GraphFailed, PersonalGraph, UnknownCustomer, customer_brief
 
 PEOPLE = "MATCH (p:{label}) RETURN DISTINCT p.name AS name ORDER BY name"
@@ -151,8 +151,7 @@ class Toolbox:
         )
         if not found:
             raise ToolFailed(f"no customer is called anything like {wanted.name!r}")
-        chosen = ", ".join(literal(key) for _, _, key in found)
-        rows = self._graph.ask(_customers(where=f" WHERE c.id IN [{chosen}]"))
+        rows = self._graph.ask_own(_customers(where=" WHERE c.id IN $chosen"), chosen=[key for _, _, key in found])
         return _as_json(customers=self._evidence.add_rows(rows, f"customers called like {wanted.name!r}"))
 
     def _customer_brief(self, wanted: CustomerBrief) -> str:

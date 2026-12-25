@@ -3,7 +3,9 @@
 from itertools import permutations
 
 import pytest
+from falkordb import FalkorDB
 
+from customer_graph.assistant import Links, look_up
 from customer_graph.core.cypher import GuardedQuery, QueryRefused
 from customer_graph.graph import (
     GraphFailed,
@@ -12,6 +14,7 @@ from customer_graph.graph import (
     UnknownCustomer,
     customer_brief,
     customer_list,
+    personal,
     publish_graph,
     surroundings,
 )  # fmt: skip
@@ -65,6 +68,44 @@ def test_somebody_in_several_groups_sees_what_each_of_them_sees(graphs):
     signals = both.ask("MATCH (r:RiskSignal)-[:THREATENS]->(c:Customer) RETURN c.id, sum(r.points) AS points")
     assert signals.as_dicts() == [{"c.id": "C-1", "points": 25}]
     assert signals.labels == ("Customer", None)
+
+
+def test_a_query_of_our_own_is_checked_once_and_answers_each_person_for_themselves(graphs, monkeypatch):
+    checked, check = [], personal.guard
+    monkeypatch.setattr(personal, "guard", lambda query, given: checked.append(query) or check(query, given))
+    query = "MATCH (r:RiskSignal)-[:THREATENS]->(c:Customer {id: $customer}) WHERE r.points > 1 RETURN sum(r.points)"
+    for _ in range(2):
+        points = {
+            (group, customer): graphs.for_person([group]).ask_own(query, customer=customer).values[0][0]
+            for group in EVERYBODY
+            for customer in ("C-1", "C-2")
+        }
+        assert {who: number for who, number in points.items() if number} == {(SALES, "C-1"): 15, (SUPPORT, "C-1"): 10}
+    assert checked == [query]
+
+
+def test_the_next_person_and_the_next_customer_need_no_further_check(graphs, monkeypatch):
+    def open_every_page(groups, customer):
+        graph = graphs.for_person(groups)
+        customer_list(graph)
+        surroundings(graph, customer)
+        brief = customer_brief(graph, customer)
+        look_up(graph, Links(), [(label, key) for rows in brief.values() for label, key in _records(rows)])
+
+    open_every_page(EVERYBODY, "C-1")
+    monkeypatch.setattr(personal, "guard", lambda query, given: pytest.fail(f"checked again: {query}"))
+    for group in EVERYBODY:
+        for customer in ("C-1", "C-2"):
+            open_every_page([group], customer)
+
+
+def _records(rows):
+    return [(label, key) for row in rows.values for label, key in zip(rows.labels, row, strict=True) if label and key]
+
+
+def test_no_value_can_take_the_place_of_the_rights(graphs):
+    nobody = graphs.for_person(["somebody"])
+    assert nobody.ask_own("MATCH (c:Customer) RETURN count(c)", me=list(EVERYBODY)).values == ((0,),)
 
 
 def test_more_rows_than_fit_are_announced(graphs):
@@ -175,6 +216,16 @@ def test_a_query_that_the_database_refuses_fails_with_a_reason(graphs):
     broken = GuardedQuery("MATCH (n:Customer) RETURN nonsense(n)", {}, ("x",), (None,), 5)
     with pytest.raises(GraphFailed, match="refused the query"):
         graphs.for_person(EVERYBODY).ask(broken)
+
+
+def test_a_database_that_has_gone_is_named_as_the_reason(empty_db):
+    """Already the first question to it, which version is live, must fail like all others."""
+    address = empty_db.connection.connection_pool.connection_kwargs
+    db = FalkorDB(host=address["host"], port=address["port"], password=address["password"])
+    db.connection.connection_pool.reset()
+    db.connection.connection_pool.connection_kwargs["port"] = 9
+    with pytest.raises(GraphFailed, match="does not answer"):
+        Graphs(db, WordEmbedder()).for_person(EVERYBODY)
 
 
 def test_the_brief_leaves_sections_empty_that_are_not_for_this_person(graphs):

@@ -15,6 +15,7 @@ from customer_graph.core.cypher.syntax import (
     Call,
     EdgePattern,
     Expression,
+    Given,
     IsNull,
     Item,
     ListOf,
@@ -57,8 +58,10 @@ class GuardedQuery:
     limit: int
 
 
-def guard(text: str) -> GuardedQuery:
-    query = parse(text)
+def guard(text: str, given: Collection[str] = ()) -> GuardedQuery:
+    """Our own queries may name values that are handed over later: ``given``. In a query from outside
+    there are none, so a ``$`` in it is refused."""
+    query = parse(text, given)
     writer = _Writer()
     parts = [writer.match(c) if isinstance(c, Match) else writer.projection(c) for c in query.clauses]
     last = query.clauses[-1]
@@ -229,8 +232,8 @@ class _Writer:
             return self._write(part, in_projection=in_projection)
 
         match expression:
-            case Literal(value=value):
-                text = self._bound(value)
+            case Literal() | Given():
+                text = self._bound(expression)
             case Variable(name=name):
                 text = self._value(name)
             case Property(variable=variable, name=name):
@@ -247,11 +250,13 @@ class _Writer:
                 text = self._call(expression, in_projection=in_projection)
         return text
 
-    def _bound(self, value: str | float | bool | None) -> str:
-        if value is None:
+    def _bound(self, value: Literal | Given) -> str:
+        if isinstance(value, Given):
+            return f"${value.name}"
+        if value.value is None:
             return "null"
         name = f"p{len(self.parameters)}"
-        self.parameters[name] = value
+        self.parameters[name] = value.value
         return f"${name}"
 
     def _value(self, name: str) -> str:

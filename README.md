@@ -16,7 +16,7 @@ written for it too. Nothing has met real data yet.
 
 You need Docker. The first start builds the images, which takes as long as your connection needs, and
 reads 522 documents, the scans with OCR, in less than three minutes on four processors. The containers may
-use up to 9 GB of memory while they read, and 3 GB afterwards.
+use up to 9 GB of memory while they read. Afterwards it is about 2 GB.
 
 ```bash
 make demo

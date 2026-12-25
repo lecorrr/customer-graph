@@ -4,6 +4,7 @@ The parser knows nothing else, so a query that writes, calls a procedure or load
 in which it could get through."""
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from customer_graph.core.cypher.syntax import (
@@ -11,6 +12,7 @@ from customer_graph.core.cypher.syntax import (
     Call,
     EdgePattern,
     Expression,
+    Given,
     IsNull,
     Item,
     ListOf,
@@ -33,6 +35,7 @@ TOKENS = re.compile(
       | (?P<string>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")
       | (?P<number>\d+\.\d+|\d+)
       | (?P<name>[A-Za-z_][A-Za-z0-9_]*)
+      | (?P<given>\$[a-z_]+)
       | (?P<symbol><=|>=|<>|->|<-|[()\[\]{}:,.|=<>+\-*/%])""",
     re.VERBOSE | re.DOTALL,
 )
@@ -65,24 +68,18 @@ class Token:
         return self.text.upper() if self.kind == "name" else ""
 
 
-def parse(text: str) -> Query:
-    return _Parser(text).query()
+def parse(text: str, given: Collection[str] = ()) -> Query:
+    """``given`` are the names that may stand in the text as ``$name``."""
+    return _Parser(text, given).query()
 
 
-def literal(text: str) -> str:
-    """A value as it has to be written in a query."""
-    for mark in ("\\", "'"):
-        text = text.replace(mark, "\\" + mark)
-    return f"'{text}'"
-
-
-def _tokens(text: str) -> list[Token]:
+def _tokens(text: str, given: Collection[str]) -> list[Token]:
     if len(text) > LONGEST_QUERY:
         raise QueryRefused(f"the query is longer than {LONGEST_QUERY} characters")
     tokens, place = [], 0
     while place < len(text):
         match = TOKENS.match(text, place)
-        if match is None:
+        if match is None or (match["given"] and match["given"][1:] not in given):
             hint = "; write values into the query itself" if text[place] == "$" else ""
             raise QueryRefused(f"unexpected character {text[place]!r} at position {place}{hint}")
         kind = match.lastgroup or ""
@@ -93,9 +90,9 @@ def _tokens(text: str) -> list[Token]:
 
 
 class _Parser:
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, given: Collection[str]) -> None:
         self._text = text
-        self._tokens = _tokens(text)
+        self._tokens = _tokens(text, given)
         self._at = 0
         self._depth = 0
 
@@ -308,6 +305,8 @@ class _Parser:
         return ListOf(tuple(items))
 
     def _named(self) -> Expression:
+        if self._now.kind == "given":
+            return Given(self._next().text[1:])
         name = self._name("a value")
         if self._take("."):
             return Property(name, self._name("a property"))

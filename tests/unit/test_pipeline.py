@@ -1,7 +1,7 @@
 """Fetching and the steps of the lakehouse, when things go wrong."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -42,6 +42,24 @@ def test_a_system_that_is_down_does_not_stop_the_others(tmp_path):
     assert result.failed == {"clari": "GET /export: 503"}
     assert landing.last_cursor(System.JIRA) == {"updated": "today"}
     assert landing.last_manifest(System.CLARI) is None, "half a batch does not count"
+
+
+def test_a_run_goes_on_after_the_last_one_also_at_the_same_moment(tmp_path):
+    """In the demo the clock stands still, and `make demo` may be run again."""
+    landing = Landing(LocalStore(tmp_path))
+    names = []
+    for _ in range(3):
+        assert fetch([Two()], landing, NOW).records == {"jira": 2}
+        names.append(landing.last_manifest(System.JIRA).batch_id)
+    assert names == sorted(set(names))
+    assert names[0] == "20261214T060000000000Z"
+
+
+def test_a_run_before_the_last_one_is_refused(tmp_path):
+    landing = Landing(LocalStore(tmp_path))
+    fetch([Two()], landing, NOW)
+    with pytest.raises(ValueError, match="jira was already fetched as of 2026-12-14T06:00:00"):
+        fetch([Two()], landing, NOW - timedelta(seconds=1))
 
 
 def fabric(*states: dict) -> tuple[FabricLakehouse, list[httpx2.Request], list[float]]:

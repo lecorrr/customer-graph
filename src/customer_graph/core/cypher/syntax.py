@@ -9,6 +9,13 @@ class Literal:
 
 
 @dataclass(frozen=True, slots=True)
+class Given:
+    """A value that is handed over when the query runs. The query says ``$name``."""
+
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class ListOf:
     items: tuple["Expression", ...]
 
@@ -52,7 +59,7 @@ class IsNull:
     is_negated: bool
 
 
-Expression = Literal | ListOf | Variable | Property | Call | Unary | Binary | IsNull
+Expression = Literal | Given | ListOf | Variable | Property | Call | Unary | Binary | IsNull
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6, 2026-12-25
+
+- The page carries almost three times as many people. On a machine with four processor threads it stays quick
+  for 1,000 who each open a page every five seconds; before, for 350. A query of our own code is checked once
+  and remembered, and `customer-graph serve --processes` shares the work between processes. The demo starts
+  four, and uses about 2 GB of memory after its start.
+- When very many people ask at once, they wait. Before, the database refused some of their queries. When it
+  does not answer at all, the page says so, instead of "Internal Server Error".
+- `make demo` can be run again over the same data, as the README says to do after adding a key. Before, the
+  refresh stopped, because in the demo the clock stands still.
+- onnxruntime, which runs the model of the search, told Microsoft about every start. That is switched off.
+
 ## 0.1.5, 2026-12-24
 
 - pypdf 7.4.1 closes two ways to fill the memory with a prepared PDF. It reads the invented company's papers

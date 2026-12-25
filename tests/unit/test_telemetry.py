@@ -87,3 +87,11 @@ def test_the_alert_looks_for_what_a_good_refresh_writes():
     error = JsonLines().format(logging.makeLogRecord({"msg": "x", "levelname": "ERROR"}))
     assert '"level": "ERROR"' in error
     assert '"level": "ERROR"' in alert
+
+
+def test_the_library_behind_the_search_reports_to_nobody(tmp_path):
+    """onnxruntime sends events to Microsoft unless it is told not to before it is loaded. It keeps them, and
+    a number for the machine, in the home folder."""
+    environment = {"HOME": str(tmp_path), "TMPDIR": str(tmp_path), "PATH": os.environ["PATH"]}
+    subprocess.run([sys.executable, "-c", "import customer_graph.graph"], env=environment, timeout=60, check=True)
+    assert list(tmp_path.iterdir()) == []

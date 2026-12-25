@@ -7,10 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
+from customer_graph import wiring
 from customer_graph.settings import load_settings
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = (ROOT / "infra/modules/apps.bicep").read_text()
+COMPOSE = yaml.safe_load((ROOT / "compose.yaml").read_text())
 FABRIC = ROOT / "fabric/customer_lakehouse.Environment/Libraries/PublicLibraries/environment.yml"
 
 
@@ -54,6 +56,16 @@ def test_a_container_gets_settings_it_can_start_with(container, monkeypatch, tmp
         assert settings.fabric is not None
         assert (settings.finder, settings.ocr) == ("model", "azure")
         assert None not in (settings.salesforce, settings.clari, settings.jira, settings.servicenow, settings.graph)
+
+
+def test_the_database_lets_as_many_queries_wait_as_its_readers_can_send():
+    [waiting] = re.findall(r"MAX_QUEUED_QUERIES (\d+)", (ROOT / "docker/graph/start.sh").read_text())
+    command = COMPOSE["services"]["api"]["command"]
+    in_the_demo = int(command[command.index("--processes") + 1])
+    replicas = int(re.findall(r"maxReplicas: (\d+)", APPS[APPS.index("resource api ") :])[0])
+    # While a new version starts in Azure, the one before still answers.
+    in_azure = 2 * replicas
+    assert wiring.READER_CONNECTIONS * max(in_the_demo, in_azure) <= int(waiting)
 
 
 def test_no_key_and_no_password_is_written_down():

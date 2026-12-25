@@ -53,8 +53,10 @@ flowchart LR
    returned.
 
 In Azure the steps 1, 3 and 5 run as one container job, which starts Fabric's notebooks for 2 and 4.
-On a laptop, or with `make demo`, all of them run in one process. `infra/` describes the Azure side,
-`fabric/` the items of the workspace.
+On a laptop, or with `make demo`, all of them run in one process. Step 6 is a web server, and several
+can share its work: four processes in the demo, up to two replicas in Azure. All it keeps between two
+requests is how often each person has asked. `infra/` describes the Azure side, `fabric/` the items of
+the workspace.
 
 ## Modules
 
@@ -121,8 +123,10 @@ This is the part that must not be wrong, so it is one mechanism with a second on
 - **One gate.** All reads go through `PersonalGraph`, which exists only for a person. Queries, ours
   and the model's, are parsed into a part of Cypher: matching, filtering, counting, sorting, nothing
   that writes or calls. The text sent to the database is written again from the parsed form with the
-  reader filter on every node and edge. A query the parser does not understand is not run. The search
-  selects the readable passages first and ranks only those.
+  reader filter on every node and edge. A query the parser does not understand is not run. A query
+  that stands in our own code is checked once and remembered, without values and without anybody's
+  rights: both are added each time it runs. The search selects the readable passages first and ranks
+  only those.
 - **Behind it.** The API signs in to the database as the user `reader`, who can only run read-only
   queries. And before a passage goes anywhere, its readers are compared with the caller's once more,
   in Python.

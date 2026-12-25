@@ -66,13 +66,15 @@ services:
     <<: *hardened
     image: customer-graph
     build: { context: ., target: app }
+    # Python uses one processor per process. In Azure more replicas do the same.
+    command: [serve, --host, 0.0.0.0, --processes, "4"]
     env_file: [docker/demo.env]
     environment:
       CG_FALKORDB_READER_PASSWORD: ${GRAPH_READER_PASSWORD:-only-for-reading}
       CG_MODEL__PROVIDER: ${CG_MODEL__PROVIDER:-}
       CG_MODEL__API_KEY: ${CG_MODEL__API_KEY:-}
     ports: ["127.0.0.1:8000:8000"]
-    mem_limit: 1g
+    mem_limit: 3g
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
       interval: 3s
