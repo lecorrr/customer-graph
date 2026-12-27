@@ -198,6 +198,7 @@ are deleted by hand.
 | Connectors, lakehouse, reading, graph, API, MCP server, page | For real, against the invented company, in the test suite and in containers |
 | Sign-in | Against a stand-in for Entra ID that signs tokens the same way |
 | The assistant's loop, limits and checks | With the real SDK and scripted answers in place of the model |
+| Many people at the same time | 3,200 simulated ones, with everything on one desktop ([the results](../evals/results/stress.md)). Nobody asked the assistant |
 | Azure templates | Compiled and checked by the Bicep linter |
 | Fabric items | Published by Microsoft's own tool into a stand-in for its API |
 | Power BI model | Loaded by Microsoft's library, the report checked against its schemas. No formula was evaluated |

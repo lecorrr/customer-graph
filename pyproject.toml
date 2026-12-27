@@ -1,6 +1,6 @@
 [project]
 name = "customer-graph"
-version = "0.1.6"
+version = "0.1.7"
 description = "A knowledge graph of a software vendor's customers, built from Salesforce, Clari, Jira, ServiceNow and Microsoft 365, and an assistant that answers questions over it with checked sources."
 readme = "README.md"
 license = "MIT"
@@ -108,12 +108,12 @@ max-args = 8
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "simulators/src", "lakehouse/src", "evals"]
+files = ["src", "simulators/src", "lakehouse/src", "evals", "scripts"]
 explicit_package_bases = true
 mypy_path = ["src", "simulators/src", "lakehouse/src"]
 
 [[tool.mypy.overrides]]
-module = ["reportlab.*", "docx.*", "pypdfium2.*", "falkordb.*", "pytesseract.*", "onnxruntime.*", "deltalake.*", "delta.*", "pandas.*", "pyarrow.*"]
+module = ["reportlab.*", "docx.*", "pypdfium2.*", "falkordb.*", "pytesseract.*", "onnxruntime.*", "fabric_cicd.*", "deltalake.*", "delta.*", "pandas.*", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

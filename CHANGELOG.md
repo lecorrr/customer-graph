@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7, 2026-12-27
+
+- `make stress` finds out how many people can use the demo at the same time, and whether each of them still
+  sees only their own pages. On a desktop with 24 processor threads it is 3,200, the last level of the test, and
+  with version 0.1.5 it was 1,000. [The results](evals/results/stress.md) also say what that does not mean.
+- The pipeline lets 200 people use the demo at the same time. `make check` checks the types in `scripts` too.
+
 ## 0.1.6, 2026-12-25
 
 - The page carries almost three times as many people. On a machine with four processor threads it stays quick

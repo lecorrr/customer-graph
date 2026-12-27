@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install format check test test-db test-db-down demo demo-down measure ask check-bi check-infra fabric-wheel clean
+.PHONY: help install format check test test-db test-db-down demo demo-down stress measure ask check-bi check-infra fabric-wheel clean
 
 # A global PYTHONPATH, such as the one a sourced ROS 2 setup sets, would put its packages and pytest
 # plugins ahead of the virtual environment's.
@@ -55,6 +55,9 @@ demo: ## the whole system with the invented company: http://localhost:8000 (need
 
 demo-down: ## stop the demo and delete its data
 	docker compose down --volumes
+
+stress: ## how many people can use the demo at the same time? Five to seven minutes (needs the demo and Linux)
+	python3 scripts/stress.py
 
 measure: ## the measures that cost nothing: scans, reading with rules, search (needs the demo)
 	uv run python -m evals scans

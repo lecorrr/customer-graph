@@ -22,6 +22,8 @@ All of these but `scans` and `read` use the graph of `make demo`. They run outsi
 need their own settings and the small model for embeddings once: `cp .env.example .env`,
 `uv run customer-graph download-model`.
 
+How many people can use the demo at the same time is [measured apart from these](#many-people-at-the-same-time).
+
 The results are in [results/](results). Each file says how it was made.
 
 ## Where the cases come from
@@ -59,6 +61,31 @@ All graders are code. No model judges another.
 
 An answer with a leak is wrong, and leaks are counted once more on their own. Style, tone and
 helpfulness are not measured. They need people.
+
+## Many people at the same time
+
+How many people can use the demo before it gets slow, and does each of them still see only their own pages?
+`make stress` finds out in five to seven minutes. It needs the running demo, Linux, and Python 3.11 or newer.
+It costs nothing and changes no data. [scripts/stress.py](../scripts/stress.py) is one file that needs no
+packages and knows the app only from outside.
+
+1. Twelve people from nine departments sign in. While nobody else is there, each opens the list of customers,
+   ten customers and eight searches, twice, and the script keeps what they saw. They see ten different lists.
+2. Then 50 people come, then twice as many, and so on up to 3,200. Several share an account. Each reads for
+   five seconds, up to a half more or less, and opens the next page. Half of the pages are customers, a
+   quarter are searches, and a quarter is the list.
+3. Once all are there, 20 seconds count. Every page is compared with what the same person saw alone, so a page
+   that belongs to somebody else is noticed.
+4. A level is good if 95 % of the pages came within a second, at most 1 % failed and none was wrong. After the
+   first one that is not, two more are tried in between. At the end four times as many people come, to see
+   whether the app gets over it.
+
+`python3 scripts/stress.py --people 3200 6400` tries other levels. Every page of a run is written to
+`evals/runs/`. The pipeline lets 200 people come on every push. [The results](results/stress.md) say what a
+desktop could do, and what that does not mean.
+
+On a small machine Docker's own proxy can run out of open files in the last step and end. Then nothing reaches
+the app any more, although it still runs. `docker compose restart api` brings it back.
 
 ## Reading the numbers
 

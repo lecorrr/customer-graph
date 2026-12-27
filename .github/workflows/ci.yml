@@ -58,6 +58,8 @@ jobs:
         env: { CG_MODEL__PROVIDER: anthropic, CG_MODEL__API_KEY: stand-in }
       - name: Walk through it again
         run: uv run --locked --no-dev python scripts/smoke.py http://localhost:8000 --company http://localhost:8900
+      - name: Let 200 people use it at the same time
+        run: python3 scripts/stress.py --people 200
       - name: What the services wrote
         if: failure()
         run: docker compose logs --no-color
