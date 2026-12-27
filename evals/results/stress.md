@@ -19,8 +19,9 @@ run. No page was wrong in any of them, not even when far more people came than t
 85 % of the machine did nothing while people waited. It also checked each of its own queries again for every
 page. Version 0.1.6 checks them once and shares the work between four processes.
 
-The script came into the repository after these runs, and how it measures has not changed since. It talks to
-the running demo only, so it can measure an older version as well.
+[The script](../../scripts/stress.py) came into the repository after these runs, and how it measures has not
+changed since. It talks to the running demo only, so it can measure an older version as well.
+[The README](../README.md#many-people-at-the-same-time) says how it works.
 
 ## What this does not say
 
