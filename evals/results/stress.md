@@ -25,7 +25,8 @@ changed since. It talks to the running demo only, so it can measure an older ver
 
 ## What this does not say
 
-- **Nothing about the assistant.** Its answers wait for a language model, and that was not measured.
+- **Nothing about the assistant.** Its answers wait for a language model, and nobody asked it here. Whether they
+  are right was [measured apart from this](assistant.md).
 - Everything ran on one machine: the app, the graph, the invented company and the people. There was no network
   in between, and the people took a part of the processor for themselves.
 - A page means the data that a browser fetches to show it. How long the browser then draws was not measured.

@@ -35,8 +35,8 @@ December 2026). Which two they are, and what others cost, is in `src/customer_gr
 | answering | $4, or $0.20 for what repeats | $20 |
 | reading documents | $0.10 | $0.50 |
 
-- **A question** is stopped once it has cost $0.50. What it costs on average is measured by
-  `python -m evals ask`, which writes down the cost of every answer.
+- **A question** cost 2.6 cents on average and 10 cents at most when 123 of them were
+  [asked with a real model](../evals/results/assistant.md) on 2026-12-27. At 50 cents it is stopped.
 - **Reading documents** happens once for each version of a document. All 390 contracts, notes and
   letters of the invented company come to about $0.11, estimated from their length.
 - **Embeddings** cost nothing extra: a small model runs in the container.

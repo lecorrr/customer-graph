@@ -197,7 +197,7 @@ are deleted by hand.
 |---|---|
 | Connectors, lakehouse, reading, graph, API, MCP server, page | For real, against the invented company, in the test suite and in containers |
 | Sign-in | Against a stand-in for Entra ID that signs tokens the same way |
-| The assistant's loop, limits and checks | With the real SDK and scripted answers in place of the model |
+| The assistant | 123 questions to a real model on Anthropic's own API ([the results](../evals/results/assistant.md)). Its limits and checks also with scripted answers. The same model on Foundry, where Azure would run it: **never** |
 | Many people at the same time | 3,200 simulated ones, with everything on one desktop ([the results](../evals/results/stress.md)). Nobody asked the assistant |
 | Azure templates | Compiled and checked by the Bicep linter |
 | Fabric items | Published by Microsoft's own tool into a stand-in for its API |

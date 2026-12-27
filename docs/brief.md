@@ -41,8 +41,9 @@ systems change, and somebody has to notice.
 
 ## What is not known yet
 
-The system works against an invented company with 48 customers. It has never met real data. Before a
-decision for or against it, three things need an answer, and a trial of four weeks can give them:
+The system works against an invented company with 48 customers. There the assistant answered 45 of 47 new
+questions right, and showed nobody what they may not see. It has never met real data. Before a decision for
+or against it, three things need an answer, and a trial of four weeks can give them:
 
 1. **Do the answers hold?** Thirty real questions from three teams, with answers these teams agree on,
    graded before anybody else gets access.

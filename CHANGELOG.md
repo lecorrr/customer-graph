@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.8, 2026-12-28
+
+- The assistant is measured with a real model. It answered 45 of 47 questions right that had been set aside
+  (96 %, 85-99 %), and none of 123 answers showed something the person may not see.
+  [The results](evals/results/assistant.md) also say what went wrong, in the grading too.
+- A list, a count or "the only one" now says that it holds for what the person can see. Before, "the only customer
+  still waiting" was the answer to somebody who may know about one of six. Whoever asks for an action, such as
+  sending an e-mail, gets a plain refusal.
+- `python -m evals report --again <file>` grades saved answers once more after a grader was corrected, for free.
+
 ## 0.1.7, 2026-12-27
 
 - `make stress` finds out how many people can use the demo at the same time, and whether each of them still

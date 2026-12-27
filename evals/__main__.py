@@ -125,8 +125,10 @@ def scans(chosen: argparse.Namespace) -> int:
 
 
 def tell(chosen: argparse.Namespace) -> int:
+    asked = questions(build_world(), NOW) if chosen.again else []
     for path in chosen.files:
-        print(report(Run.read(path)), end="\n\n")
+        run = Run.read(path)
+        print(report(run.graded_again(asked) if chosen.again else run), end="\n\n")
     return 0
 
 
@@ -173,6 +175,7 @@ def main(arguments: list[str] | None = None) -> int:
     asking.set_defaults(run=ask)
     telling = commands.add_parser("report", help="tables of finished runs")
     telling.add_argument("files", type=Path, nargs="+")
+    telling.add_argument("--again", action="store_true", help="grade the answers again, with the graders of today")
     telling.set_defaults(run=tell)
     chosen = parser.parse_args(arguments)
     try:

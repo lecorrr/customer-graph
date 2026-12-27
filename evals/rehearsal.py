@@ -71,7 +71,8 @@ def knows(asked: Iterable[Question]) -> Model:
         if len(messages) == 3 and not any(fact.is_in(line(row)) for fact in facts for row in found["rows"].values()):
             # The row is about a document, and the answer stands in its text.
             return _uses("read_document", document_id=next(iter(found["rows"].values()))["d.id"], start=0)
-        return _says({f"The source says {fact.spellings[0]}.": _support(fact, found) for fact in facts}, None)
+        limit = ", as far as you can see" if question.partial else ""
+        return _says({f"The source says {fact.spellings[0]}{limit}.": _support(fact, found) for fact in facts}, None)
 
     return play
 

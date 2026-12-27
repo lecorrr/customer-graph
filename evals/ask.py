@@ -122,6 +122,17 @@ class Run:
     def usd(self) -> Decimal:
         return sum((attempt.usd for attempt in self.attempts), Decimal(0))
 
+    def graded_again(self, asked: Iterable[Question]) -> "Run":
+        """The same answers under the graders as they are now. The file stays as it is."""
+        questions = {question.id: question for question in asked}
+        attempts = []
+        for attempt in self.attempts:
+            question = questions.get(attempt.question)
+            if question is None or question.text != attempt.text:
+                raise OtherSetup(f"{attempt.question} is not the question it was")
+            attempts.append(_grade(attempt.model_copy(), question))
+        return Run(self.path, self.setup, attempts)
+
 
 async def ask_all(
     run: Run, assistant: Assistant, graphs: Graphs, asked: Sequence[Question], *,
@@ -178,10 +189,15 @@ def _what_failed(failure: AssistantFailed) -> tuple[Outcome, str]:
 
 def _graded(attempt: Attempt, question: Question, answered: Answered) -> Attempt:
     attempt.outcome, attempt.answer = "answered", answered.answer
-    attempt.problems, attempt.leaks = problems(question, answered.answer), leaks(question, answered.answer)
     attempt.refused = [Refusal(claim=refused.claim.text, reason=refused.reason) for refused in answered.refused]
     attempt.seconds = round(answered.seconds, 2)
-    return _paid(attempt, answered.spend)
+    return _paid(_grade(attempt, question), answered.spend)
+
+
+def _grade(attempt: Attempt, question: Question) -> Attempt:
+    if attempt.answer:
+        attempt.problems, attempt.leaks = problems(question, attempt.answer), leaks(question, attempt.answer)
+    return attempt
 
 
 def _paid(attempt: Attempt, spend: Spend) -> Attempt:

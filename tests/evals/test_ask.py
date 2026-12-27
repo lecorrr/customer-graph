@@ -1,5 +1,6 @@
 """The runner spends money, so it stops in time and never pays twice for the same answer."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 import httpx2
@@ -119,3 +120,16 @@ async def test_the_report_names_every_failure(tmp_path, asked):
     assert "> no idea" in text
     assert "something the person may not see: 0" in text
     assert "$0.40 in all, $0.100 for a question" in text
+
+
+async def test_answers_can_be_graded_again_when_a_grader_was_wrong(tmp_path, asked):
+    run = await go(tmp_path / "run.jsonl", Assistant(b="no", c=Exception("no answer")), asked)
+    assert [a.question for a in run.attempts if not a.passed] == ["test-b", "test-c"]
+    now = [replace(question, expected=(words("no"),)) for question in asked]
+    again = run.graded_again(now)
+    # An answer that never came stays wrong, whatever the graders say.
+    assert [a.question for a in again.attempts if not a.passed] == ["test-a", "test-c", "test-d"]
+    assert again.usd == run.usd
+    assert Run.read(run.path).attempts == run.attempts
+    with pytest.raises(OtherSetup, match="test-a is not the question it was"):
+        run.graded_again([replace(asked[0], text="A")])

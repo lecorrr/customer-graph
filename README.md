@@ -73,7 +73,7 @@ the machine.
 | Is the right passage found? | among the first three hits for 149 of 157 searches set aside (95 %, 90-98 %) |
 | Can rules read letters worded freely? | 0 of 27 promises and warning signs, which is why a language model should read them |
 | How many people can use it at the same time? | 3,200 simulated ones on one desktop, each opening a page every five seconds: 95 % of the pages came within 18 ms, and none of 25,520 was wrong. Nobody asked the assistant |
-| Does the assistant answer right? | **Not measured yet.** 123 questions are ready, and the whole run was rehearsed with stand-ins for the model. A real one needs a key and costs about $11, estimated |
+| Does the assistant answer right? | 45 of 47 questions set aside (96 %, 85-99 %), with a real model. None of 123 answers showed something the person may not see. An answer takes about 6 seconds and costs 3 cents |
 
 The scans are drawn by a program, and the questions and letters were written for this project, so these
 numbers show that the software works and not how it would do on real mail. [evals/README.md](evals/README.md)
